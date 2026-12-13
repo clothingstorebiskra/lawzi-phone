@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAWZI PHONE | عالم الهواتف والإكسسوارات</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand-mini">
+        <div class="brand-mini-badge" style="width:34px; height:34px; min-width:34px; max-width:34px; max-height:34px; padding:0; overflow:hidden; border-radius:50%; background:#0a1628; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <img src="lawzi-logo.jpg" alt="Lawzi Phone" style="width:100%; height:100%; object-fit:cover; display:block;" />
+        </div>
+        <span class="brand-mini-text">LAWZI</span>
+      </a>
+
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="ابحث عن هاتف أو قطعة..." oninput="renderAllCarousels()" />
+      </div>
+
+      <div class="nav-actions-group">
+        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="تبديل المظهر">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">أسود</span>
+        </button>
+
+        <button type="button" class="cart-trigger order-glow-btn" onclick="openCart()">
+          <span>الطلب</span>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-container">
+      <h1>LAWZI PHONE</h1>
+      <p class="hero-subtitle">تصليح الهواتف السريع والإكسسوارات • شارع حكيم سعدان، بسكرة</p>
+
+      <div class="hero-actions">
+        <a href="[https://wa.me/213774890097](https://wa.me/213774890097)" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
+          <span>تواصل مع المالك عبر واتساب (+213774890097)</span>
+        </a>
+        <button type="button" class="btn-browse" onclick="openPartModal()">🔎 البحث عن / طلب قطعة</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-container">
+
+    <div class="section-header" id="categoriesSection">
+      <h2 class="section-title">تصفح عبر التصنيف</h2>
+      <button type="button" class="btn-request-part" onclick="openPartModal()">+ طلب قطعة</button>
+    </div>
+    <div class="categories-bar">
+      <button type="button" class="cat-pill-btn active" onclick="selectCategory('الكل', this)">الكل</button>
+      <button type="button" class="cat-pill-btn" onclick="selectCategory('سماعات بلوتوث', this)">🎧 سماعات بلوتوث</button>
+      <button type="button" class="cat-pill-btn" onclick="selectCategory('أنتي شوك', this)">🛡️ أنتي شوك</button>
+      <button type="button" class="cat-pill-btn" onclick="selectCategory('زجاج حماية', this)">✨ زجاج حماية</button>
+      <button type="button" class="cat-pill-btn" onclick="selectCategory('الهواتف', this)">📱 الهواتف</button>
+    </div>
+
+    <div class="filter-status-bar">
+      <span id="filterStatusText">التصنيف: الكل</span>
+      <button type="button" class="reset-filter-btn" onclick="resetFilters()">إعادة ضبط البحث والتصنيف</button>
+    </div>
+
+    <section class="showcase-block" id="bestsellersSection">
+      <div class="section-header">
+        <h2 class="section-title">الأكثر مبيعاً</h2>
+        <button type="button" class="btn-request-part" onclick="openPartModal()">🔎 طلب قطعة غير متوفرة</button>
+      </div>
+
+      <div class="coverflow-stage" id="stageGroup1"></div>
+
+      <div class="cf-footer-bar">
+        <div class="cf-dots-row" id="dotsGroup1"></div>
+        <div class="cf-nav-caption-row">
+          <button type="button" class="cf-arrow-btn" onclick="stepCarousel(1, -1)" aria-label="السابق">&lt;</button>
+          <div class="cf-caption-center">
+            <div class="cf-caption-name" id="captionTitleGroup1"></div>
+            <div class="cf-caption-count" id="captionCounterGroup1"></div>
+          </div>
+          <button type="button" class="cf-arrow-btn" onclick="stepCarousel(1, 1)" aria-label="التالي">&gt;</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="showcase-block" id="moreProductsSection">
+      <div class="section-header">
+        <h2 class="section-title">هواتف وإكسسوارات إضافية</h2>
+        <button type="button" class="btn-request-part" onclick="openPartModal()">+ اطلب هاتف أو قطعة</button>
+      </div>
+
+      <div class="coverflow-stage" id="stageGroup2"></div>
+
+      <div class="cf-footer-bar">
+        <div class="cf-dots-row" id="dotsGroup2"></div>
+        <div class="cf-nav-caption-row">
+          <button type="button" class="cf-arrow-btn" onclick="stepCarousel(2, -1)" aria-label="السابق">&lt;</button>
+          <div class="cf-caption-center">
+            <div class="cf-caption-name" id="captionTitleGroup2"></div>
+            <div class="cf-caption-count" id="captionCounterGroup2"></div>
+          </div>
+          <button type="button" class="cf-arrow-btn" onclick="stepCarousel(2, 1)" aria-label="التالي">&gt;</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dual-panel" id="repairSection">
+      <div class="panel-card">
+        <h2>🔧 تتبع حالة تصليح هاتفك</h2>
+        <p>أدخل رقم وصل الصيانة لمعرفة حالة الجهاز</p>
+        <input type="text" id="receiptInput" class="track-input" placeholder="رقم الوصل (مثلاً 101)" />
+        <button type="button" class="btn-primary" onclick="checkRepair()">فحص</button>
+        <div id="trackResult" class="track-result"></div>
+      </div>
+
+      <div class="panel-card">
+        <h2>إصلاح سريع ومتقن، وإكسسوارات متكاملة لهاتفك</h2>
+        <p>نوفر هواتف مختارة، سماعات بلوتوث، سماعات عادية، أنتي شوك، كابل شحن، وزجاج حماية، مع خدمة تصليح سريعة وموثوقة في بسكرة.</p>
+        <div class="feature-pills">
+          <span class="feature-pill">⚡ إصلاح سريع</span>
+          <span class="feature-pill">📱 هواتف متنوعة</span>
+          <span class="feature-pill">🎧 سماعات بلوتوث وعادية</span>
+          <span class="feature-pill">🛡️ أنتي شوك وزجاج حماية</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="brands-section" id="brandsSection">
+      <div class="section-header">
+        <h2 class="section-title">الماركات العالمية المدعومة في الهواتف والصيانة والإكسسوارات</h2>
+      </div>
+      <div class="brands-grid">
+        <div class="brand-tile" onclick="quickSearchBrand('Apple iPhone')"><span class="brand-name">APPLE</span><span class="brand-sub">آيفون</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Samsung Galaxy')"><span class="brand-name">SAMSUNG</span><span class="brand-sub">سامسونج</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Xiaomi')"><span class="brand-name">XIAOMI</span><span class="brand-sub">شاومي</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Redmi')"><span class="brand-name">REDMI</span><span class="brand-sub">ريدمي</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('POCO')"><span class="brand-name">POCO</span><span class="brand-sub">بوكو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('OPPO')"><span class="brand-name">OPPO</span><span class="brand-sub">أوبو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Realme')"><span class="brand-name">REALME</span><span class="brand-sub">ريلمي</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('OnePlus')"><span class="brand-name">ONEPLUS</span><span class="brand-sub">ون بلس</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Huawei')"><span class="brand-name">HUAWEI</span><span class="brand-sub">هواوي</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Honor')"><span class="brand-name">HONOR</span><span class="brand-sub">هونر</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Infinix')"><span class="brand-name">INFINIX</span><span class="brand-sub">إنفينيكس</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Tecno')"><span class="brand-name">TECNO</span><span class="brand-sub">تكنو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('itel')"><span class="brand-name">ITEL</span><span class="brand-sub">آيتل</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Vivo')"><span class="brand-name">VIVO</span><span class="brand-sub">فيفو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Motorola')"><span class="brand-name">MOTOROLA</span><span class="brand-sub">موتورولا</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Sony Xperia')"><span class="brand-name">SONY</span><span class="brand-sub">سوني</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Google Pixel')"><span class="brand-name">GOOGLE PIXEL</span><span class="brand-sub">جوجل بيكسل</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Nokia')"><span class="brand-name">NOKIA</span><span class="brand-sub">نوكيا</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Nothing Phone')"><span class="brand-name">NOTHING</span><span class="brand-sub">ناثينغ</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('ASUS ROG')"><span class="brand-name">ASUS</span><span class="brand-sub">أسوس</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Lenovo')"><span class="brand-name">LENOVO</span><span class="brand-sub">لينوفو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('ZTE Nubia')"><span class="brand-name">ZTE / NUBIA</span><span class="brand-sub">زد تي إي</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Meizu')"><span class="brand-name">MEIZU</span><span class="brand-sub">ميزو</span></div>
+        <div class="brand-tile" onclick="quickSearchBrand('Condor')"><span class="brand-name">CONDOR</span><span class="brand-sub">كوندور</span></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="fab-wrapper">
+    <div class="fab-popover" id="fabPopover">
+      <button type="button" class="fab-action-item" onclick="openPartModal(); toggleFabMenu();">
+        <span>البحث عن قطعة / طلبها</span>
+        <span class="fab-icon-wa">🔎</span>
+      </button>
+      <a class="fab-action-item" href="[https://wa.me/213774890097?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20LAWZI%20PHONE%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82](https://wa.me/213774890097?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20LAWZI%20PHONE%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82)." target="_blank" rel="noopener noreferrer" onclick="toggleFabMenu()">
+        <span>الاتصال بالفريق</span>
+        <span class="fab-icon-wa">💬</span>
+      </a>
+      <button type="button" class="fab-action-item order-glow-btn" onclick="openCart(); toggleFabMenu();">
+        <span>تأكيد طلبات</span>
+        <span class="fab-icon-phone">✦</span>
+      </button>
+    </div>
+
+    <button type="button" class="fab-main-btn" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="قائمة التواصل والطلبات">
+      <span id="fabIconText">💬</span>
+    </button>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <h3>LAWZI PHONE</h3>
+        <p>متجرك المتكامل لتصليح الهواتف الذكية وبيع الهواتف والإكسسوارات الأصلية في مدينة بسكرة.</p>
+      </div>
+      <div>
+        <h3>روابط سريعة</h3>
+        <ul>
+          <li>• تتبع وصل الصيانة</li>
+          <li>• البحث عن هاتف أو قطعة وطلبها</li>
+          <li>• تأكيد الطلبات والاتصال المباشر</li>
+        </ul>
+      </div>
+      <div>
+        <h3>معلومات الاتصال</h3>
+        <p>📍 شارع حكيم سعدان، بسكرة</p>
+        <p>📞 هاتف وواتساب: <a href="tel:+213774890097" style="color:var(--primary-blue); text-decoration:none; font-weight:700;">+213 774 89 00 97</a></p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>LAWZI PHONE • شارع حكيم سعدان، بسكرة • هاتف: +213 774 89 00 97</div>
+      <div class="dev-credit">Developed by Mohamed Seif Eddine</div>
+    </div>
+  </footer>
+
+  <nav class="bottom-bar">
+    <a href="#top" class="bottom-item active">
+      <span>🏠</span>
+      <span>الرئيسية</span>
+    </a>
+    <button type="button" class="bottom-item" onclick="openPartModal()">
+      <span>🔎</span>
+      <span>طلب قطعة</span>
+    </button>
+    <a href="#repairSection" class="bottom-item">
+      <span>🔧</span>
+      <span>الصيانة</span>
+    </a>
+    <button type="button" class="bottom-item bottom-order-glow" onclick="openCart()">
+      <span class="bottom-star-badge">✦</span>
+      <span>🛒</span>
+      <span>تأكيد الطلب (<span id="bottomCartCount">0</span>)</span>
+    </button>
+  </nav>
+
+  <div class="modal-backdrop" id="partModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔎 البحث عن هاتف أو قطعة أو طلبها</h3>
+        <button type="button" class="close-modal" onclick="closePartModal()">✕</button>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
+        ابحث في المنتجات المتوفرة أو أرسل طلب هاتف/قطعة/شاشة/بطارية مباشرة للمحل عبر واتساب أو الهاتف.
+      </p>
+      <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">نوع الهاتف أو القطعة المطلوبة</label>
+      <input type="text" id="partModelInput" class="form-input" placeholder="مثال: هاتف Samsung A15 أو شاشة iPhone 11" oninput="syncPartSearch()" />
+      <div id="partInstantMatches" style="font-size:0.82rem; color:var(--primary-blue); margin-bottom:10px;"></div>
+      <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">ملاحظات إضافية (اختياري)</label>
+      <textarea id="partNotesInput" class="form-textarea" placeholder="اكتب اللون أو الجودة المطلوبة أو أي تفاصيل إضافية..."></textarea>
+
+      <div class="modal-actions-row">
+        <button type="button" class="btn-whatsapp" style="justify-content:center;" onclick="requestPartWhatsApp()">إرسال عبر واتساب</button>
+        <a href="tel:+213774890097" class="btn-primary" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center;">اتصال بالمحل</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🛒 تأكيد طلبك من LAWZI PHONE</h3>
+        <button type="button" class="close-modal" onclick="closeCart()">✕</button>
+      </div>
+      <div class="cart-items-list" id="cartItemsList"></div>
+      <div class="cart-total-box">
+        <span>المجموع الإجمالي:</span>
+        <span id="cartTotalPrice">0 DZD</span>
+      </div>
+
+      <div class="confirm-box">
+        <label for="customerNameInput">الاسم الكامل</label>
+        <input type="text" id="customerNameInput" class="form-input" style="margin-bottom:8px;" placeholder="أدخل اسمك" />
+        <label for="customerPhoneInput">رقم الهاتف لتأكيد الطلب</label>
+        <input type="tel" id="customerPhoneInput" class="form-input" style="margin-bottom:8px;" placeholder="مثال: 0774..." />
+        <label for="deliveryMethodSelect">طريقة الاستلام</label>
+        <select id="deliveryMethodSelect" class="form-select" style="margin-bottom:0;">
+          <option value="استلام من المحل (شارع حكيم سعدان، بسكرة)">استلام من المحل (بسكرة)</option>
+          <option value="توصيل">توصيل</option>
+        </select>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" class="btn-whatsapp" style="justify-content:center;" onclick="confirmOrderWhatsApp()">
+          تأكيد عبر واتساب
+        </button>
+        <a href="tel:+213774890097" class="btn-primary" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center;">
+          اتصال لتأكيد الطلب
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

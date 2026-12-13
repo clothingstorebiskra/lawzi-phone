@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم المالك | LAWZI PHONE</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    @media (max-width: 768px) {
+      .owner-alert-group {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .owner-chart-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .owner-chart-wrap svg {
+        min-width: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="owner-dashboard-wrapper" id="ownerDashboard" style="display:block;">
+    <div class="owner-topbar">
+      <div class="owner-brand-box">
+        <div class="brand-mini-badge">
+          <img src="lawzi-logo.jpg" alt="Lawzi Phone" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
+        </div>
+        <div>
+          <div class="owner-brand-title">لوحة تحكم المالك | LAWZI PHONE (بسكرة)</div>
+          <div class="owner-status-pill">
+            <span class="owner-status-dot"></span>
+            <span>النظام نشط • شارع حكيم سعدان</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="owner-top-controls">
+        <button type="button" class="owner-pos-btn" onclick="openOwnerPosQuick()">+ تسجيل بيع POS</button>
+        <div class="owner-search-box">
+          <input type="text" id="ownerSearchInput" placeholder="ابحث عن المبيعات، الطلبات، الفواتير أو أرقام الصيانة..." oninput="filterOwnerTables()" />
+        </div>
+      </div>
+
+      <div class="owner-alert-group">
+        <button type="button" class="owner-ring-btn" onclick="testOrderRing()">🔔 رنين إشعارات الطلبات</button>
+        <div class="owner-bell-badge" title="الطلبات الجديدة">
+          <span>🔔</span>
+          <span class="owner-bell-count" id="ownerOrdersBadge">0</span>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="ownerThemeBtn" onclick="toggleTheme()">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">أسود</span>
+        </button>
+        <a href="index.html" class="owner-action-mini-btn" style="text-decoration:none; display:inline-flex; align-items:center;" onclick="exitOwnerMode()">واجهة الزبائن</a>
+      </div>
+    </div>
+
+    <div class="owner-kpis-grid">
+      <div class="owner-kpi-card">
+        <div class="owner-kpi-label">📈 الأرباح الصافية - الأسبوع الحالي</div>
+        <div class="owner-kpi-value" id="kpiWeekProfit">0 د.ج</div>
+        <div class="owner-kpi-sub">الأرباح الأسبوعية المسجلة</div>
+      </div>
+
+      <div class="owner-kpi-card">
+        <div class="owner-kpi-label">📅 إجمالي أرباح الشهر الحالي</div>
+        <div class="owner-kpi-value" id="kpiMonthProfit">0 د.ج</div>
+        <div class="owner-kpi-sub" id="kpiMonthBreakdown">المبيعات: 0 | الصيانة: 0</div>
+      </div>
+
+      <div class="owner-kpi-card">
+        <div class="owner-kpi-label">🏆 أرباح العام الكامل 2026</div>
+        <div class="owner-kpi-value" id="kpiYearProfit">0 د.ج</div>
+        <div class="owner-kpi-sub">إجمالي الأرباح السنوية المسجلة</div>
+      </div>
+
+      <div class="owner-kpi-card">
+        <div class="owner-kpi-label">🛠️ الورشة والطلبات النشطة</div>
+        <div class="owner-kpi-value" id="kpiActiveWork">0 هاتفاً | 0 طلبات</div>
+        <div class="owner-kpi-sub">متابعة فورية لحالة الورشة والطلبات</div>
+      </div>
+    </div>
+
+    <div class="owner-mid-grid">
+      <div class="owner-panel">
+        <div class="owner-panel-title">📊 حركة المبيعات والأرباح اليومية (السبت - الجمعة)</div>
+        <div class="owner-chart-wrap">
+          <svg viewBox="0 0 600 220" width="100%" height="210" style="display:block;">
+            <line x1="40" y1="30" x2="580" y2="30" stroke="var(--border-color)" stroke-dasharray="4" />
+            <line x1="40" y1="80" x2="580" y2="80" stroke="var(--border-color)" stroke-dasharray="4" />
+            <line x1="40" y1="130" x2="580" y2="130" stroke="var(--border-color)" stroke-dasharray="4" />
+            <line x1="40" y1="180" x2="580" y2="180" stroke="var(--border-color)" />
+            <polyline fill="none" stroke="#2563eb" stroke-width="3.5" points="50,175 135,175 220,175 305,175 390,175 475,175 560,175" />
+            <polyline fill="none" stroke="#22a354" stroke-width="3" points="50,177 135,177 220,177 305,177 390,177 475,177 560,177" />
+            <polyline fill="none" stroke="#0284c7" stroke-width="2.5" points="50,179 135,179 220,179 305,179 390,179 475,179 560,179" />
+            <text x="560" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">السبت</text>
+            <text x="475" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الأحد</text>
+            <text x="390" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الإثنين</text>
+            <text x="305" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الثلاثاء</text>
+            <text x="220" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الأربعاء</text>
+            <text x="135" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الخميس</text>
+            <text x="50" y="202" font-size="11" fill="var(--text-muted)" text-anchor="middle">الجمعة</text>
+          </svg>
+        </div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:center; font-size:0.78rem; color:var(--text-muted); margin-top:6px;">
+          <span>🔵 الهواتف</span>
+          <span>🟢 أنتي شوك</span>
+          <span>🔷 زجاج حماية</span>
+          <span>🟣 سماعات بلوتوث</span>
+        </div>
+      </div>
+
+      <div class="owner-panel">
+        <div class="owner-panel-title">📦 إضافة منتج وإكسسوار جديد لوجهة الزبائن</div>
+        <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">اسم المنتج</label>
+        <input type="text" id="ownerProdName" class="form-input" placeholder="مثال: سماعات بلوتوث برومو" />
+
+        <div class="owner-form-row-2">
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">السعر (د.ج)</label>
+            <input type="number" id="ownerProdPrice" class="form-input" placeholder="3200" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">التصنيف</label>
+            <select id="ownerProdCat" class="form-select">
+              <option value="سماعات بلوتوث">سماعات بلوتوث</option>
+              <option value="أنتي شوك">أنتي شوك</option>
+              <option value="زجاج حماية">زجاج حماية</option>
+              <option value="الهواتف">الهواتف</option>
+            </select>
+          </div>
+        </div>
+
+        <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">مؤقت العرض / المنتج (اختياري)</label>
+        <select id="ownerProdTimer" class="form-select" onchange="toggleCustomTimerInput()">
+          <option value="none">بدون مؤقت (يبقى دائماً)</option>
+          <option value="1">ساعة واحدة (1 ساعة)</option>
+          <option value="2">ساعتان (2 ساعة)</option>
+          <option value="24">24 ساعة (يوم كامل)</option>
+          <option value="custom">مدة يختارها المالك (بالساعات)</option>
+        </select>
+        <input type="number" id="ownerProdCustomHours" class="form-input" placeholder="أدخل عدد الساعات (مثال: 6 أو 48)" min="0.25" step="0.25" style="display:none;" />
+
+        <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">وصف المنتج</label>
+        <textarea id="ownerProdDesc" class="form-textarea" placeholder="اكتب مواصفات المنتج وجودته..."></textarea>
+
+        <button type="button" class="owner-publish-btn" onclick="ownerAddNewProduct()">✨ عرض في الموقع الآن</button>
+      </div>
+    </div>
+
+    <div class="owner-bottom-grid">
+      <div class="owner-panel">
+        <div class="owner-panel-title">🛒 الطلبات الجديدة من الزبائن عبر الموقع</div>
+        <div class="owner-table-wrap">
+          <table class="owner-table">
+            <thead>
+              <tr>
+                <th>الزبون</th>
+                <th>الطلب</th>
+                <th>السعر</th>
+                <th>القرار</th>
+              </tr>
+            </thead>
+            <tbody id="ownerOrdersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="owner-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <div class="owner-panel-title" style="margin-bottom:0;">🔧 سجل الصيانة السريعة في الورشة (كل هاتف برقمه الخاص)</div>
+          <button type="button" class="owner-pos-btn" onclick="openOwnerRepairModal()">+ إضافة هاتف للصيانة</button>
+        </div>
+        <div class="owner-table-wrap">
+          <table class="owner-table">
+            <thead>
+              <tr>
+                <th>رقم الوصل</th>
+                <th>اسم الهاتف</th>
+                <th>نوع الصيانة</th>
+                <th>السعر</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="ownerRepairsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast-banner" id="toastBanner"></div>
+  <script src="owner.js"></script>
+</body>
+</html>

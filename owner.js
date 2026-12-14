@@ -11,7 +11,7 @@ const OWNER_KEYS = {
 };
 
 const OWNER_SUPABASE = {
-  url: "[https://sibakrfvqobsgnjcwwgx.supabase.co](https://sibakrfvqobsgnjcwwgx.supabase.co)",
+  url: "https://sibakrfvqobsgnjcwwgx.supabase.co",
   key: "sb_publishable_48-jjzu8UfPZ5QAftyUSZQ_oKh6u4qh"
 };
 

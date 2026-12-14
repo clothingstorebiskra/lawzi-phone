@@ -177,8 +177,18 @@ async function sbOwnerDelete(table, matchQuery) {
   }
 }
 
+function extractSoldQtyFromText(rawText, fallbackQty = 1) {
+  const match = String(rawText || "").match(/[×x*]\s*(\d+)/i);
+  if (match && match[1]) {
+    return Math.max(1, parseInt(match[1], 10) || 1);
+  }
+  return Math.max(1, parseInt(fallbackQty, 10) || 1);
+}
+
 async function decrementProductStockByName(productName, soldQty = 1) {
-  const cleanName = String(productName || "").trim();
+  const rawInput = String(productName || "").trim();
+  const cleanName = rawInput.replace(/\s*\([×x*]\s*\d+\)\s*/gi, "").replace(/\s*\[[^\]]*\]\s*$/g, "").trim();
+  const effectiveSoldQty = extractSoldQtyFromText(rawInput, soldQty);
   if (!cleanName) return;
 
   const extra = readOwnerData(OWNER_KEYS.extraProducts, []);
@@ -190,8 +200,8 @@ async function decrementProductStockByName(productName, soldQty = 1) {
 
   if (idx !== -1) {
     const targetProd = extra[idx];
-    const currentQty = Math.max(1, parseInt(targetProd.quantity, 10) || 1);
-    const nextQty = currentQty - Math.max(1, parseInt(soldQty, 10) || 1);
+    const currentQty = Math.max(0, parseInt(targetProd.quantity, 10) || 0);
+    const nextQty = currentQty - effectiveSoldQty;
     const dbMatchName = encodeURIComponent(targetProd.name);
 
     if (nextQty <= 0) {
@@ -216,8 +226,8 @@ async function decrementProductStockByName(productName, soldQty = 1) {
     const rows = await res.json();
     if (!Array.isArray(rows) || !rows.length) return;
     const row = rows[0];
-    const currentQty = Math.max(1, parseInt(row.quantity, 10) || 1);
-    const nextQty = currentQty - Math.max(1, parseInt(soldQty, 10) || 1);
+    const currentQty = Math.max(0, parseInt(row.quantity, 10) || 0);
+    const nextQty = currentQty - effectiveSoldQty;
 
     if (nextQty <= 0) {
       await sbOwnerDelete("products", `id=eq.${encodeURIComponent(row.id)}`);

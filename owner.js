@@ -478,6 +478,7 @@ function setupOwnerProductImageField() {
 function ownerAddNewProduct() {
   const nameInput = document.getElementById("ownerProdName");
   const priceInput = document.getElementById("ownerProdPrice");
+  const qtyInput = document.getElementById("ownerProdQty");
   const catSelect = document.getElementById("ownerProdCat");
   const descInput = document.getElementById("ownerProdDesc");
   const timerSelect = document.getElementById("ownerProdTimer");
@@ -485,6 +486,7 @@ function ownerAddNewProduct() {
 
   const name = (nameInput?.value || "").trim();
   const price = parseUnlimitedNum(priceInput?.value);
+  const quantity = Math.max(1, parseInt(document.getElementById("ownerProdQty")?.value, 10) || 1);
   const category = catSelect?.value || "الهواتف";
   const desc = (descInput?.value || "").trim();
 
@@ -510,7 +512,8 @@ function ownerAddNewProduct() {
     category,
     price,
     img: imgHtml,
-    expiresAt
+    expiresAt,
+    quantity 
   };
 
   const extra = readOwnerData(OWNER_KEYS.extraProducts, []);
@@ -521,12 +524,14 @@ function ownerAddNewProduct() {
     category: newProduct.category,
     price: newProduct.price,
     rank: newProduct.rank,
-    img: newProduct.img
+    img: newProduct.img,
+    quantity: newProduct.quantity
   });
 
   if (nameInput) nameInput.value = "";
   if (priceInput) priceInput.value = "";
   if (descInput) descInput.value = "";
+  if (qtyInput) qtyInput.value = "1";
   if (timerSelect) timerSelect.value = "none";
   if (customHoursInput) {
     customHoursInput.value = "";

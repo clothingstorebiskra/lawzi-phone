@@ -137,6 +137,31 @@ async function storeSbInsert(table, payload) {
   }
 }
 
+async function storeSbPatch(table, query, payload) {
+  try {
+    const res = await fetch(`${STORE_SUPABASE_CONFIG.url}/rest/v1/${table}${query}`, {
+      method: "PATCH",
+      headers: storeSbHeaders("return=representation"),
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function storeSbDelete(table, query) {
+  try {
+    const res = await fetch(`${STORE_SUPABASE_CONFIG.url}/rest/v1/${table}${query}`, {
+      method: "DELETE",
+      headers: storeSbHeaders("return=minimal")
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 const STORE_THEME_KEY = "lawzi_theme_mode";
 const EXTRA_PRODUCTS_KEY = "lawzi_extra_products_v1";
 const OWNER_ORDERS_KEY = "lawzi_owner_orders_v1";
@@ -164,6 +189,21 @@ function fmtStorePrice(num) {
   return `${parseStorePrice(num).toLocaleString("en-US")} د.ج`;
 }
 
+function hasExplicitQuantity(item) {
+  return item && item.quantity !== undefined && item.quantity !== null && item.quantity !== "";
+}
+
+function getProductStockQuantity(item) {
+  if (!hasExplicitQuantity(item)) return null;
+  const parsed = parseInt(item.quantity, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function isProductOutOfStock(item) {
+  const stockQty = getProductStockQuantity(item);
+  return stockQty !== null && stockQty <= 0;
+}
+
 function isProductExpired(item) {
   if (!item || !item.expiresAt) return false;
   const exp = Number(item.expiresAt);
@@ -188,14 +228,25 @@ function getRemainingTimerText(item) {
 function getCardDraftQty(productId) {
   const k = String(productId);
   const q = Number(cardQtyMap[k] ?? 1);
-  return Number.isFinite(q) && q >= 1 ? Math.floor(q) : 1;
+  const prod = getAllStoreProducts().find(p => String(p.id) === k);
+  const maxStock = prod ? getProductStockQuantity(prod) : null;
+  const baseQty = Number.isFinite(q) && q >= 1 ? Math.floor(q) : 1;
+  if (maxStock !== null && maxStock > 0) {
+    return Math.min(baseQty, maxStock);
+  }
+  return baseQty;
 }
 
 function adjustCardQty(productId, delta, event) {
   if (event) event.stopPropagation();
   const k = String(productId);
+  const prod = getAllStoreProducts().find(p => String(p.id) === k);
+  const maxStock = prod ? getProductStockQuantity(prod) : null;
   const current = getCardDraftQty(productId);
-  const next = Math.max(1, current + delta);
+  let next = Math.max(1, current + delta);
+  if (maxStock !== null && maxStock > 0) {
+    next = Math.min(next, maxStock);
+  }
   cardQtyMap[k] = next;
   renderAllCarousels();
 }
@@ -205,7 +256,7 @@ function readLocalExtraProducts() {
     const raw = localStorage.getItem(EXTRA_PRODUCTS_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
-    const activeOnly = list.filter(p => !isProductExpired(p));
+    const activeOnly = list.filter(p => !isProductExpired(p) && !isProductOutOfStock(p));
     if (activeOnly.length !== list.length) {
       localStorage.setItem(EXTRA_PRODUCTS_KEY, JSON.stringify(activeOnly));
     }
@@ -229,13 +280,15 @@ function normalizeProductImg(rawImg) {
 
 function getAllStoreProducts() {
   const localExtra = readLocalExtraProducts();
-  const activeCloud = (Array.isArray(cloudProducts) ? cloudProducts : []).filter(p => !isProductExpired(p));
+  const activeCloud = (Array.isArray(cloudProducts) ? cloudProducts : []).filter(
+    p => !isProductExpired(p) && !isProductOutOfStock(p)
+  );
   const merged = [...localExtra, ...activeCloud];
   const seen = new Set();
   const uniqueExtra = [];
 
   for (const item of merged) {
-    if (!item || !item.name || isProductExpired(item)) continue;
+    if (!item || !item.name || isProductExpired(item) || isProductOutOfStock(item)) continue;
     const key = String(item.id ?? item.name);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -245,12 +298,13 @@ function getAllStoreProducts() {
       name: item.name,
       category: item.category || "الهواتف",
       price: parseStorePrice(item.price),
+      quantity: hasExplicitQuantity(item) ? getProductStockQuantity(item) : undefined,
       img: normalizeProductImg(item.img),
       expiresAt: item.expiresAt || null
     });
   }
 
-  return [...uniqueExtra, ...defaultStoreProducts.filter(p => !isProductExpired(p))];
+  return [...uniqueExtra, ...defaultStoreProducts.filter(p => !isProductExpired(p) && !isProductOutOfStock(p))];
 }
 
 (function injectCardControlsStyles() {
@@ -730,13 +784,18 @@ function quickSearchBrand(brandName) {
 function addToCart(productId, customQty = null, event = null) {
   if (event) event.stopPropagation();
   const prod = getAllStoreProducts().find(p => Number(p.id) === Number(productId));
-  if (!prod) return;
+  if (!prod || isProductOutOfStock(prod)) return;
 
-  const qtyToAdd = customQty !== null ? Math.max(1, Math.floor(Number(customQty) || 1)) : getCardDraftQty(productId);
+  const maxStock = getProductStockQuantity(prod);
+  let qtyToAdd = customQty !== null ? Math.max(1, Math.floor(Number(customQty) || 1)) : getCardDraftQty(productId);
+  if (maxStock !== null && maxStock > 0) {
+    qtyToAdd = Math.min(qtyToAdd, maxStock);
+  }
 
   const existing = cart.find(item => Number(item.id) === Number(prod.id));
   if (existing) {
-    existing.qty += qtyToAdd;
+    const nextTotalQty = existing.qty + qtyToAdd;
+    existing.qty = maxStock !== null && maxStock > 0 ? Math.min(nextTotalQty, maxStock) : nextTotalQty;
   } else {
     cart.push({
       id: prod.id,
@@ -756,7 +815,13 @@ function addToCart(productId, customQty = null, event = null) {
 function changeCartQty(idx, delta) {
   const item = cart[idx];
   if (!item) return;
-  item.qty += delta;
+  const prod = getAllStoreProducts().find(p => Number(p.id) === Number(item.id));
+  const maxStock = prod ? getProductStockQuantity(prod) : null;
+  let nextQty = item.qty + delta;
+  if (maxStock !== null && maxStock > 0 && nextQty > maxStock) {
+    nextQty = maxStock;
+  }
+  item.qty = nextQty;
   if (item.qty <= 0) {
     cart.splice(idx, 1);
   }
@@ -861,12 +926,12 @@ function requestPartWhatsApp() {
   openWhatsAppUrl(buildWhatsAppUrl(waNum, msg));
 }
 
-function buildOrderPayloadFromForm() {
+function buildOrderPayloadFromForm(itemsList = cart) {
   const name = (document.getElementById("customerNameInput")?.value || "").trim() || "زبون المتجر";
   const phone = (document.getElementById("customerPhoneInput")?.value || "").trim();
   const delivery = (document.getElementById("deliveryMethodSelect")?.value || "").trim();
-  const itemsText = cart.map(i => `${i.name} (×${i.qty})`).join(" + ");
-  const totalPrice = cart.reduce((sum, i) => sum + parseStorePrice(i.price) * itemQty(i), 0);
+  const itemsText = itemsList.map(i => `${i.name} (×${i.qty})`).join(" + ");
+  const totalPrice = itemsList.reduce((sum, i) => sum + parseStorePrice(i.price) * itemQty(i), 0);
 
   return {
     name,
@@ -888,13 +953,79 @@ function itemQty(i) {
   return Number(i?.qty || 1);
 }
 
-async function saveOrderToStoreAndCloud(orderObj) {
+async function processOrderedProductsStock(orderedItems) {
+  if (!Array.isArray(orderedItems) || !orderedItems.length) return;
+
+  let localExtra = [];
+  try {
+    const raw = localStorage.getItem(EXTRA_PRODUCTS_KEY);
+    localExtra = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(localExtra)) localExtra = [];
+  } catch (e) {
+    localExtra = [];
+  }
+
+  for (const ordered of orderedItems) {
+    const orderedQty = Math.max(1, itemQty(ordered));
+    const targetId = ordered?.id;
+    const targetName = String(ordered?.name || "").trim();
+
+    // تحديث / تصفير وحذف المنتج من المنتجات المحلية إذا كانت له كمية محددة
+    localExtra = localExtra.filter(prod => {
+      const matches =
+        (targetId !== undefined && targetId !== null && String(prod?.id) === String(targetId)) ||
+        (targetName && String(prod?.name || "").trim() === targetName);
+      if (!matches) return true;
+      if (!hasExplicitQuantity(prod)) return true;
+
+      const nextQty = getProductStockQuantity(prod) - orderedQty;
+      if (nextQty <= 0) {
+        return false; // حذف المنتج تلقائياً عند انتهاء الكمية
+      }
+      prod.quantity = nextQty;
+      return true;
+    });
+
+    // تحديث / تصفير وحذف المنتج من Supabase إذا كانت له كمية محددة
+    const cloudMatch = (Array.isArray(cloudProducts) ? cloudProducts : []).find(
+      p =>
+        (targetId !== undefined && targetId !== null && String(p?.id) === String(targetId)) ||
+        (targetName && String(p?.name || "").trim() === targetName)
+    );
+
+    if (cloudMatch && hasExplicitQuantity(cloudMatch)) {
+      const nextCloudQty = getProductStockQuantity(cloudMatch) - orderedQty;
+      const filterQuery =
+        cloudMatch.id !== undefined && cloudMatch.id !== null
+          ? `?id=eq.${encodeURIComponent(String(cloudMatch.id))}`
+          : `?name=eq.${encodeURIComponent(String(cloudMatch.name))}`;
+
+      if (nextCloudQty <= 0) {
+        await storeSbDelete("products", filterQuery);
+        cloudProducts = cloudProducts.filter(p => p !== cloudMatch);
+      } else {
+        await storeSbPatch("products", filterQuery, { quantity: nextCloudQty });
+        cloudMatch.quantity = nextCloudQty;
+      }
+    }
+  }
+
+  try {
+    localStorage.setItem(EXTRA_PRODUCTS_KEY, JSON.stringify(localExtra));
+  } catch (e) {}
+
+  renderAllCarousels();
+  await loadProductsFromSupabase();
+}
+
+async function saveOrderToStoreAndCloud(orderObj, orderedItems = []) {
   await storeSbInsert("orders", orderObj.payload);
   try {
     const existing = JSON.parse(localStorage.getItem(OWNER_ORDERS_KEY) || "[]");
     existing.unshift({ id: Date.now(), ...orderObj.payload, time: "" });
     localStorage.setItem(OWNER_ORDERS_KEY, JSON.stringify(existing));
   } catch (e) {}
+  await processOrderedProductsStock(orderedItems);
 }
 
 async function submitDirectOrderFromSite() {
@@ -903,8 +1034,9 @@ async function submitDirectOrderFromSite() {
     return;
   }
 
-  const orderObj = buildOrderPayloadFromForm();
-  await saveOrderToStoreAndCloud(orderObj);
+  const snapshotCart = cart.map(i => ({ ...i }));
+  const orderObj = buildOrderPayloadFromForm(snapshotCart);
+  await saveOrderToStoreAndCloud(orderObj, snapshotCart);
 
   cart = [];
   updateCartBadge();
@@ -919,9 +1051,10 @@ async function confirmOrderWhatsApp() {
     return;
   }
 
+  const snapshotCart = cart.map(i => ({ ...i }));
   const waNum = getSelectedContactPhone();
-  const orderObj = buildOrderPayloadFromForm();
-  await saveOrderToStoreAndCloud(orderObj);
+  const orderObj = buildOrderPayloadFromForm(snapshotCart);
+  await saveOrderToStoreAndCloud(orderObj, snapshotCart);
 
   const waText =
     `طلب جديد من متجر LAWZI PHONE:\n` +

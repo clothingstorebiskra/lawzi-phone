@@ -1028,7 +1028,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }, 15000);
 });
 
-const STORE_APP_VERSION = "1.0.1";
+const STORE_APP_VERSION = "1.0.2";
 const STORE_VERSION_CHECK_URL = "version.json";
 
 function showStoreUpdateBanner(remoteVersion, messageText) {

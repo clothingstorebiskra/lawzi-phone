@@ -1276,7 +1276,7 @@ body {
 .owner-mid-grid,
 .owner-bottom-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -1294,6 +1294,10 @@ body {
   border-radius: 14px;
   padding: 16px;
   box-shadow: var(--shadow-card);
+  min-width: 0;
+  overflow-x: auto;
+  max-height: 420px;
+  overflow-y: auto;
 }
 
 .owner-panel-title {

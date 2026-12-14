@@ -151,6 +151,83 @@ async function sbOwnerInsert(table, payload) {
   }
 }
 
+async function sbOwnerUpdate(table, matchQuery, payload) {
+  try {
+    const res = await fetch(`${OWNER_SUPABASE.url}/rest/v1/${table}?${matchQuery}`, {
+      method: "PATCH",
+      headers: sbOwnerHeaders("return=representation"),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+async function sbOwnerDelete(table, matchQuery) {
+  try {
+    const res = await fetch(`${OWNER_SUPABASE.url}/rest/v1/${table}?${matchQuery}`, {
+      method: "DELETE",
+      headers: sbOwnerHeaders("return=representation")
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function decrementProductStockByName(productName, soldQty = 1) {
+  const cleanName = String(productName || "").trim();
+  if (!cleanName) return;
+
+  const extra = readOwnerData(OWNER_KEYS.extraProducts, []);
+  const lowerName = cleanName.toLowerCase();
+  const idx = extra.findIndex(p => {
+    const pName = String(p?.name || "").trim().toLowerCase();
+    return pName === lowerName || pName.includes(lowerName) || lowerName.includes(pName);
+  });
+
+  if (idx !== -1) {
+    const targetProd = extra[idx];
+    const currentQty = Math.max(1, parseInt(targetProd.quantity, 10) || 1);
+    const nextQty = currentQty - Math.max(1, parseInt(soldQty, 10) || 1);
+    const dbMatchName = encodeURIComponent(targetProd.name);
+
+    if (nextQty <= 0) {
+      extra.splice(idx, 1);
+      writeOwnerData(OWNER_KEYS.extraProducts, extra);
+      await sbOwnerDelete("products", `name=eq.${dbMatchName}`);
+      showOwnerToast(`🗑️ نفدت كمية "${targetProd.name}" وتم حذفه تلقائياً`);
+    } else {
+      targetProd.quantity = nextQty;
+      writeOwnerData(OWNER_KEYS.extraProducts, extra);
+      await sbOwnerUpdate("products", `name=eq.${dbMatchName}`, { quantity: nextQty });
+    }
+    return;
+  }
+
+  try {
+    const encoded = encodeURIComponent(cleanName);
+    const res = await fetch(`${OWNER_SUPABASE.url}/rest/v1/products?name=eq.${encoded}&select=id,name,quantity`, {
+      headers: sbOwnerHeaders("return=representation")
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+    const row = rows[0];
+    const currentQty = Math.max(1, parseInt(row.quantity, 10) || 1);
+    const nextQty = currentQty - Math.max(1, parseInt(soldQty, 10) || 1);
+
+    if (nextQty <= 0) {
+      await sbOwnerDelete("products", `id=eq.${encodeURIComponent(row.id)}`);
+      showOwnerToast(`🗑️ نفدت كمية "${row.name}" وتم حذفه تلقائياً`);
+    } else {
+      await sbOwnerUpdate("products", `id=eq.${encodeURIComponent(row.id)}`, { quantity: nextQty });
+    }
+  } catch (e) {}
+}
+
 let ownerToastTimer = null;
 function showOwnerToast(message) {
   const el = document.getElementById("toastBanner");
@@ -313,6 +390,7 @@ function approveOwnerOrder(orderId) {
   if (!target || target.status === "مؤكد") return;
   target.status = "مؤكد";
   addOwnerProfit(target.price, "sale");
+  decrementProductStockByName(target.item, target.quantity || 1);
   persistOwnerRecords();
   renderOwnerOrders(document.getElementById("ownerSearchInput")?.value || "");
   playOwnerRing();
@@ -400,6 +478,7 @@ function openOwnerPosQuick() {
     return;
   }
   addOwnerProfit(amount, "sale");
+  decrementProductStockByName(desc.trim(), 1);
   playOwnerRing();
   showOwnerToast(`💰 تم تسجيل بيع POS بقيمة ${fmtNum(amount)} د.ج`);
 }
@@ -513,7 +592,7 @@ function ownerAddNewProduct() {
     price,
     img: imgHtml,
     expiresAt,
-    quantity 
+    quantity
   };
 
   const extra = readOwnerData(OWNER_KEYS.extraProducts, []);

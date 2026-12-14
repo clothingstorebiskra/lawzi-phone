@@ -1027,3 +1027,55 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAllCarousels();
   }, 15000);
 });
+
+const STORE_APP_VERSION = "1.0.1";
+const STORE_VERSION_CHECK_URL = "version.json";
+
+function showStoreUpdateBanner(remoteVersion, messageText) {
+  if (document.getElementById("lawziUpdateBanner")) return;
+
+  const banner = document.createElement("div");
+  banner.id = "lawziUpdateBanner";
+  banner.style.cssText =
+    "position:fixed; top:62px; left:50%; transform:translateX(-50%); z-index:300; background:var(--bg-card); color:var(--text-white); border:1px solid var(--primary-blue); box-shadow:var(--shadow-card); border-radius:14px; padding:10px 14px; display:flex; align-items:center; gap:10px; max-width:94vw; font-size:0.82rem; font-weight:800;";
+
+  const textSpan = document.createElement("span");
+  textSpan.textContent = `${messageText || "يتوفر تحديث جديد"} (v${remoteVersion})`;
+
+  const reloadBtn = document.createElement("button");
+  reloadBtn.type = "button";
+  reloadBtn.textContent = "تحديث الآن";
+  reloadBtn.style.cssText =
+    "background:var(--primary-blue); color:var(--btn-contrast-text); border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer; white-space:nowrap;";
+
+  reloadBtn.addEventListener("click", async () => {
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch (e) {}
+    const cleanUrl = window.location.href.split("?")[0];
+    window.location.replace(`${cleanUrl}?v=${encodeURIComponent(remoteVersion)}_${Date.now()}`);
+  });
+
+  banner.appendChild(textSpan);
+  banner.appendChild(reloadBtn);
+  document.body.appendChild(banner);
+}
+
+async function checkForStoreUpdate() {
+  try {
+    const res = await fetch(`${STORE_VERSION_CHECK_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remoteVer = String(data?.version || "").trim();
+    if (remoteVer && remoteVer !== STORE_APP_VERSION) {
+      showStoreUpdateBanner(remoteVer, data?.message);
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  checkForStoreUpdate();
+});

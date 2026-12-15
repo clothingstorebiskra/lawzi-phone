@@ -409,11 +409,15 @@ function approveOwnerOrder(orderId) {
 
 function getRepairStatusUrl(receiptCode) {
   const clean = String(receiptCode || "").trim().replace(/^#/, "");
-  const baseHref = String(window.location.href || "").split("?")[0];
-  const targetUrl = baseHref.includes("/")
-    ? `${baseHref.slice(0, baseHref.lastIndexOf("/") + 1)}repair-status.html?receipt=${encodeURIComponent(clean)}`
-    : `repair-status.html?receipt=${encodeURIComponent(clean)}`;
-  return targetUrl;
+  const origin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "";
+  const pathname = String(window.location.pathname || "/");
+  const cleanPathname = pathname.endsWith("/")
+    ? pathname
+    : pathname.includes("/")
+      ? pathname.slice(0, pathname.lastIndexOf("/") + 1)
+      : "/";
+  const dirUrl = origin ? `${origin}${cleanPathname}` : cleanPathname;
+  return `${dirUrl}repair-status.html?receipt=${encodeURIComponent(clean)}`;
 }
 
 function getRepairQrImageSrc(receiptCode) {

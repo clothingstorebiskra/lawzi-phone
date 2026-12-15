@@ -407,6 +407,95 @@ function approveOwnerOrder(orderId) {
   showOwnerToast(`✅ تم تأكيد بيع طلب ${target.customer} وإضافة الربح`);
 }
 
+function getRepairStatusUrl(receiptCode) {
+  const clean = String(receiptCode || "").trim().replace(/^#/, "");
+  const baseHref = String(window.location.href || "").split("?")[0];
+  const targetUrl = baseHref.includes("/")
+    ? `${baseHref.slice(0, baseHref.lastIndexOf("/") + 1)}repair-status.html?receipt=${encodeURIComponent(clean)}`
+    : `repair-status.html?receipt=${encodeURIComponent(clean)}`;
+  return targetUrl;
+}
+
+function getRepairQrImageSrc(receiptCode) {
+  const targetUrl = getRepairStatusUrl(receiptCode);
+  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(targetUrl)}`;
+}
+
+function openRepairQrPrintModal(repairItem) {
+  if (!repairItem) return;
+  const existing = document.getElementById("ownerRepairQrModal");
+  if (existing) existing.remove();
+
+  const statusUrl = getRepairStatusUrl(repairItem.receipt);
+  const qrSrc = getRepairQrImageSrc(repairItem.receipt);
+
+  const printStyleId = "lawziRepairPrintStyle";
+  if (!document.getElementById(printStyleId)) {
+    const st = document.createElement("style");
+    st.id = printStyleId;
+    st.textContent = `
+      @media print {
+        body * { visibility: hidden !important; }
+        #ownerRepairQrModal, #ownerRepairQrModal * { visibility: visible !important; }
+        #ownerRepairQrModal {
+          position: fixed !important;
+          inset: 0 !important;
+          background: #ffffff !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 12px !important;
+        }
+        #ownerRepairQrCard {
+          box-shadow: none !important;
+          border: 1px solid #000 !important;
+          background: #ffffff !important;
+          color: #000000 !important;
+        }
+        .no-print-qr { display: none !important; }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  const modal = document.createElement("div");
+  modal.id = "ownerRepairQrModal";
+  modal.style.cssText =
+    "position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.68); display:flex; align-items:center; justify-content:center; padding:16px;";
+
+  modal.innerHTML = `
+    <div id="ownerRepairQrCard" style="width:100%; max-width:390px; background:var(--bg-card, #111827); color:var(--text-white, #f8fafc); border:1px solid var(--border-color, rgba(148,197,255,0.25)); border-radius:20px; padding:20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+      <div style="font-weight:900; font-size:1.05rem; margin-bottom:4px;">LAWZI PHONE • وصل صيانة</div>
+      <div style="font-size:0.82rem; opacity:0.8; margin-bottom:12px;">رقم الوصل: <strong>#${repairItem.receipt}</strong></div>
+
+      <div style="background:#ffffff; padding:10px; border-radius:14px; display:inline-block; margin-bottom:12px;">
+        <img src="${qrSrc}" alt="QR #${repairItem.receipt}" style="width:170px; height:170px; display:block;" />
+      </div>
+
+      <div style="text-align:right; font-size:0.84rem; line-height:1.7; background:rgba(255,255,255,0.04); padding:10px 12px; border-radius:12px; margin-bottom:14px;">
+        <div><strong>الزبون:</strong> ${repairItem.customerName || "—"}</div>
+        <div><strong>رقم الهاتف:</strong> ${repairItem.customerPhone || "—"}</div>
+        <div><strong>الجهاز:</strong> ${repairItem.device || "—"}</div>
+        <div><strong>العطل / الخدمة:</strong> ${repairItem.service || "—"}</div>
+        <div><strong>السعر:</strong> ${fmtNum(repairItem.price)} د.ج</div>
+        <div><strong>الحالة:</strong> ${repairItem.status || "قيد العمل"}</div>
+        <div style="font-size:0.72rem; opacity:0.75; word-break:break-all; margin-top:4px;">${statusUrl}</div>
+      </div>
+
+      <div class="no-print-qr" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="owner-pos-btn" onclick="window.print()">🖨️ طباعة QR والوصل</button>
+        <button type="button" class="owner-action-mini-btn" onclick="document.getElementById('ownerRepairQrModal')?.remove()">إغلاق</button>
+      </div>
+    </div>
+  `;
+
+  modal.addEventListener("click", ev => {
+    if (ev.target === modal) modal.remove();
+  });
+
+  document.body.appendChild(modal);
+}
+
 function renderOwnerRepairs(filterText = "") {
   const tbody = document.getElementById("ownerRepairsTbody");
   if (!tbody) return;
@@ -415,7 +504,9 @@ function renderOwnerRepairs(filterText = "") {
     !q ||
     String(r.receipt).toLowerCase().includes(q) ||
     String(r.device).toLowerCase().includes(q) ||
-    String(r.service).toLowerCase().includes(q)
+    String(r.service).toLowerCase().includes(q) ||
+    String(r.customerName || "").toLowerCase().includes(q) ||
+    String(r.customerPhone || "").toLowerCase().includes(q)
   );
 
   if (!rows.length) {
@@ -426,13 +517,16 @@ function renderOwnerRepairs(filterText = "") {
   tbody.innerHTML = rows.map((r, idx) => `
     <tr>
       <td><strong>#${r.receipt}</strong></td>
-      <td>${r.device}</td>
+      <td>${r.device}${r.customerName ? `<br><span style="font-size:0.74rem; color:var(--text-muted);">👤 ${r.customerName}${r.customerPhone ? ` • ${r.customerPhone}` : ""}</span>` : ""}</td>
       <td>${r.service}</td>
       <td><strong>${fmtNum(r.price)} د.ج</strong></td>
       <td>
-        <button type="button" class="${r.status === "جاهز للتسليم" ? "owner-badge-ok" : "owner-badge-work"}" style="border:none; cursor:pointer;" onclick="toggleRepairStatus(${idx})">
-          ${r.status}
-        </button>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="${r.status === "جاهز للتسليم" ? "owner-badge-ok" : "owner-badge-work"}" style="border:none; cursor:pointer;" onclick="toggleRepairStatus(${idx})">
+            ${r.status}
+          </button>
+          <button type="button" class="owner-action-mini-btn" onclick="openRepairQrPrintModal(ownerRepairsData[${idx}])">QR / طباعة</button>
+        </div>
       </td>
     </tr>
   `).join("");
@@ -457,14 +551,19 @@ function toggleRepairStatus(idx) {
 function openOwnerRepairModal() {
   const receipt = prompt("أدخل رقم وصل الصيانة الخاص بالهاتف (أي رقم غير محدود):");
   if (!receipt || !receipt.trim()) return;
+  const customerName = prompt("أدخل اسم الزبون:");
+  if (!customerName || !customerName.trim()) return;
+  const customerPhone = prompt("أدخل رقم هاتف الزبون:") || "";
   const device = prompt("أدخل اسم الهاتف (مثال: Redmi Note 12):");
   if (!device || !device.trim()) return;
-  const service = prompt("أدخل نوع الصيانة (مثال: تغيير بطارية):") || "صيانة عامة";
+  const service = prompt("أدخل العطل أو الخدمة المطلوبة (مثال: بطارية، شاشة، شاحن، كاميرا، عطل):") || "صيانة عامة";
   const price = parseUnlimitedNum(prompt("أدخل سعر الصيانة بالدينار الجزائري (أي مبلغ):", "0"));
 
   const cleanReceipt = receipt.trim().replace(/^#/, "");
   const newItem = {
     receipt: cleanReceipt,
+    customerName: customerName.trim(),
+    customerPhone: customerPhone.trim(),
     device: device.trim(),
     service: service.trim(),
     price,
@@ -476,7 +575,8 @@ function openOwnerRepairModal() {
   sbOwnerInsert("repairs", newItem);
   renderOwnerStats();
   renderOwnerRepairs(document.getElementById("ownerSearchInput")?.value || "");
-  showOwnerToast(`🔧 تمت إضافة الهاتف برقم الوصل #${cleanReceipt} للصيانة`);
+  openRepairQrPrintModal(newItem);
+  showOwnerToast(`🔧 تمت إضافة الهاتف برقم الوصل #${cleanReceipt} وتم توليد QR للطباعة`);
 }
 
 function openOwnerPosQuick() {

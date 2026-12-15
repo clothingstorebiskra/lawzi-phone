@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حالة الصيانة | LAWZI PHONE</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, #102542 0%, #070d19 70%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .status-box-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 197, 255, 0.25);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+    }
+    .receipt-tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .state-square {
+      margin: 0 auto 16px;
+      padding: 16px 14px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(2, 132, 199, 0.18));
+    }
+    .state-label {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .state-value {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .info-line {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+    .info-line span:first-child { color: #94a3b8; font-weight: 700; }
+    .info-line strong { color: #f8fafc; font-weight: 800; }
+    .shop-footer-brand {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .shop-footer-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(125, 211, 252, 0.6);
+    }
+    .shop-name-badge {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #60a5fa, #38bdf8, #a5f3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    @media (max-width: 768px) {
+      .status-box-card { padding: 20px 16px; border-radius: 18px; }
+      .state-value { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="status-box-card">
+    <div class="receipt-tag" id="receiptCodeBadge">وصل رقم #---</div>
+
+    <div class="state-square">
+      <div class="state-label">حالة الصيانة</div>
+      <div class="state-value" id="repairStatusText">جاري الفحص...</div>
+    </div>
+
+    <div class="info-line">
+      <span>السعر</span>
+      <strong id="repairPriceText">---</strong>
+    </div>
+
+    <div class="info-line">
+      <span>اسم الزبون</span>
+      <strong id="customerNameText">---</strong>
+    </div>
+
+    <div class="info-line" id="deviceRow" style="display:none;">
+      <span>الجهاز / العطل</span>
+      <strong id="deviceServiceText">---</strong>
+    </div>
+
+    <div class="shop-footer-brand">
+      <img src="lawzi-logo.jpg" alt="LAWZI PHONE" class="shop-footer-logo" />
+      <div class="shop-name-badge">LAWZI PHONE</div>
+    </div>
+  </div>
+
+  <script>
+    const SB_CFG = {
+      url: "https://sibakrfvqobsgnjcwwgx.supabase.co",
+      key: "sb_publishable_48-jjzu8UfPZ5QAftyUSZQ_oKh6u4qh"
+    };
+
+    function fmtPrice(val) {
+      const n = Number(String(val ?? 0).replace(/[^0-9.-]/g, "")) || 0;
+      return `${n.toLocaleString("en-US")} د.ج`;
+    }
+
+    (async function loadRepairStatus() {
+      const params = new URLSearchParams(window.location.search);
+      const code = String(params.get("receipt") || "").trim().replace(/^#/, "");
+
+      const badgeEl = document.getElementById("receiptCodeBadge");
+      const statusEl = document.getElementById("repairStatusText");
+      const priceEl = document.getElementById("repairPriceText");
+      const customerEl = document.getElementById("customerNameText");
+      const devRow = document.getElementById("deviceRow");
+      const devText = document.getElementById("deviceServiceText");
+
+      if (badgeEl) badgeEl.textContent = code ? `وصل رقم #${code}` : "وصل صيانة";
+
+      if (!code) {
+        if (statusEl) statusEl.textContent = "رقم الوصل غير محدد";
+        return;
+      }
+
+      let found = null;
+      try {
+        const localArr = JSON.parse(localStorage.getItem("lawzi_owner_repairs_v1") || "[]");
+        if (Array.isArray(localArr)) {
+          found = localArr.find(r => String(r.receipt || "").replace(/^#/, "") === code) || null;
+        }
+      } catch (e) {}
+
+      if (!found) {
+        try {
+          const res = await fetch(
+            `${SB_CFG.url}/rest/v1/repairs?receipt=eq.${encodeURIComponent(code)}&limit=1`,
+            {
+              headers: {
+                "apikey": SB_CFG.key,
+                "Authorization": `Bearer ${SB_CFG.key}`
+              }
+            }
+          );
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length) found = rows[0];
+          }
+        } catch (e) {}
+      }
+
+      if (!found) {
+        if (statusEl) statusEl.textContent = "لم يتم العثور على الوصل";
+        if (priceEl) priceEl.textContent = "0 د.ج";
+        if (customerEl) customerEl.textContent = "—";
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = found.status || "قيد العمل";
+      if (priceEl) priceEl.textContent = fmtPrice(found.price);
+      if (customerEl) customerEl.textContent = found.customerName || found.customer_name || found.customer || "زبون المحل";
+
+      const devInfo = [found.device, found.service].filter(Boolean).join(" • ");
+      if (devInfo && devRow && devText) {
+        devText.textContent = devInfo;
+        devRow.style.display = "flex";
+      }
+    })();
+  </script>
+</body>
+</html>

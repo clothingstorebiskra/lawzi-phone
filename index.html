@@ -46,7 +46,7 @@
 
       <div class="hero-actions">
         <a href="https://wa.me/213774890097" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
-          <span>تواصل مع المالك عبر واتساب (+213774890097)</span>
+          <span>تواصل مع المالك عبر واتساب (213774890097+)</span>
         </a>
         <button type="button" class="btn-browse" onclick="openPartModal()">🔎 البحث عن / طلب قطعة</button>
       </div>
@@ -293,7 +293,28 @@
       </div>
     </div>
   </div>
+<div class="modal-backdrop" id="productDetailsModal" onclick="if(event.target===this)closeProductDetails()">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 id="detailsTitle">تفاصيل المنتج</h3>
+      <button type="button" class="close-modal" onclick="closeProductDetails()">✕</button>
+    </div>
 
+    <div id="detailsImgBox" style="text-align:center; margin:12px 0; max-height:240px; overflow:hidden; border-radius:12px; display:flex; align-items:center; justify-content:center;"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <span id="detailsCategory" style="font-size:13px; opacity:0.8;"></span>
+      <strong id="detailsPrice" style="font-size:17px;"></strong>
+    </div>
+
+    <div id="detailsQty" style="font-size:13px; margin-bottom:10px; opacity:0.85;"></div>
+
+    <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;">
+      <div style="font-weight:bold; margin-bottom:6px; font-size:14px;">المواصفات:</div>
+      <div id="detailsDesc" style="white-space:pre-line; line-height:1.6; font-size:14px;"></div>
+    </div>
+  </div>
+</div>
   <div class="toast-banner" id="toastBanner"></div>
 
   <script src="script.js"></script>

@@ -193,7 +193,7 @@
 
       if (statusEl) statusEl.textContent = found.status || "قيد العمل";
       if (priceEl) priceEl.textContent = fmtPrice(found.price);
-      if (customerEl) customerEl.textContent = found.customerName || found.customer_name || found.customer || "زبون المحل";
+      if (customerEl) customerEl.textContent = found.customer_name || found.customerName || found.customer || "زبون المحل";
 
       const devInfo = [found.device, found.service].filter(Boolean).join(" • ");
       if (devInfo && devRow && devText) {

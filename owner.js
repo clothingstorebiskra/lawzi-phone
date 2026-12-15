@@ -561,16 +561,31 @@ function toggleRepairStatus(idx) {
   const item = ownerRepairsData[idx];
   if (!item) return;
   const nextReady = item.status !== "جاهز للتسليم";
-  item.status = nextReady ? "جاهز للتسليم" : "قيد العمل";
+  const nextStatus = nextReady ? "جاهز للتسليم" : "قيد العمل";
+  item.status = nextStatus;
+
   if (nextReady) {
     addOwnerProfit(item.price, "repair");
     ownerStats.activePhones = Math.max(0, parseUnlimitedNum(ownerStats.activePhones) - 1);
   } else {
     ownerStats.activePhones = parseUnlimitedNum(ownerStats.activePhones) + 1;
   }
+
   persistOwnerRecords();
   renderOwnerStats();
   renderOwnerRepairs(document.getElementById("ownerSearchInput")?.value || "");
+
+  const cleanReceipt = String(item.receipt || "").trim().replace(/^#/, "");
+  if (cleanReceipt) {
+    const matchFilter = `receipt=in.(${encodeURIComponent(cleanReceipt)},${encodeURIComponent("#" + cleanReceipt)})`;
+    sbOwnerUpdate("repairs", matchFilter, { status: nextStatus }).then(res => {
+      if (Array.isArray(res) && res.length > 0) {
+        showOwnerToast(`✅ تم تحديث حالة الوصل #${cleanReceipt} إلى "${nextStatus}"`);
+      } else {
+        showOwnerToast(`⚠️ تم التحديث محلياً، تحقق من صلاحية التعديل (PATCH) على repairs`);
+      }
+    });
+  }
 }
 
 function openOwnerRepairModal() {

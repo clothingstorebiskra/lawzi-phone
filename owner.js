@@ -144,9 +144,20 @@ async function sbOwnerInsert(table, payload) {
       headers: sbOwnerHeaders("return=representation"),
       body: JSON.stringify(payload)
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error(`Supabase insert failed [${table}]:`, res.status, errText);
+      if (table === "repairs") {
+        showOwnerToast(`⚠️ تعذر حفظ الصيانة في قاعدة البيانات (${res.status})`);
+      }
+      return null;
+    }
     return await res.json();
   } catch (e) {
+    console.error(`Supabase insert network error [${table}]:`, e);
+    if (table === "repairs") {
+      showOwnerToast("⚠️ خطأ في الاتصال بقاعدة البيانات أثناء حفظ الصيانة");
+    }
     return null;
   }
 }
@@ -432,6 +443,8 @@ function openRepairQrPrintModal(repairItem) {
 
   const statusUrl = getRepairStatusUrl(repairItem.receipt);
   const qrSrc = getRepairQrImageSrc(repairItem.receipt);
+  const customerName = repairItem.customer_name || repairItem.customerName || "—";
+  const customerPhone = repairItem.customer_phone || repairItem.customerPhone || "—";
 
   const printStyleId = "lawziRepairPrintStyle";
   if (!document.getElementById(printStyleId)) {
@@ -477,8 +490,8 @@ function openRepairQrPrintModal(repairItem) {
       </div>
 
       <div style="text-align:right; font-size:0.84rem; line-height:1.7; background:rgba(255,255,255,0.04); padding:10px 12px; border-radius:12px; margin-bottom:14px;">
-        <div><strong>الزبون:</strong> ${repairItem.customerName || "—"}</div>
-        <div><strong>رقم الهاتف:</strong> ${repairItem.customerPhone || "—"}</div>
+        <div><strong>الزبون:</strong> ${customerName}</div>
+        <div><strong>رقم الهاتف:</strong> ${customerPhone}</div>
         <div><strong>الجهاز:</strong> ${repairItem.device || "—"}</div>
         <div><strong>العطل / الخدمة:</strong> ${repairItem.service || "—"}</div>
         <div><strong>السعر:</strong> ${fmtNum(repairItem.price)} د.ج</div>
@@ -504,24 +517,31 @@ function renderOwnerRepairs(filterText = "") {
   const tbody = document.getElementById("ownerRepairsTbody");
   if (!tbody) return;
   const q = filterText.trim().toLowerCase();
-  const rows = ownerRepairsData.filter(r =>
-    !q ||
-    String(r.receipt).toLowerCase().includes(q) ||
-    String(r.device).toLowerCase().includes(q) ||
-    String(r.service).toLowerCase().includes(q) ||
-    String(r.customerName || "").toLowerCase().includes(q) ||
-    String(r.customerPhone || "").toLowerCase().includes(q)
-  );
+  const rows = ownerRepairsData.filter(r => {
+    const rName = r.customer_name || r.customerName || "";
+    const rPhone = r.customer_phone || r.customerPhone || "";
+    return (
+      !q ||
+      String(r.receipt).toLowerCase().includes(q) ||
+      String(r.device).toLowerCase().includes(q) ||
+      String(r.service).toLowerCase().includes(q) ||
+      String(rName).toLowerCase().includes(q) ||
+      String(rPhone).toLowerCase().includes(q)
+    );
+  });
 
   if (!rows.length) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">لا توجد أجهزة صيانة مطابقة</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = rows.map((r, idx) => `
+  tbody.innerHTML = rows.map((r, idx) => {
+    const rName = r.customer_name || r.customerName || "";
+    const rPhone = r.customer_phone || r.customerPhone || "";
+    return `
     <tr>
       <td><strong>#${r.receipt}</strong></td>
-      <td>${r.device}${r.customerName ? `<br><span style="font-size:0.74rem; color:var(--text-muted);">👤 ${r.customerName}${r.customerPhone ? ` • ${r.customerPhone}` : ""}</span>` : ""}</td>
+      <td>${r.device}${rName ? `<br><span style="font-size:0.74rem; color:var(--text-muted);">👤 ${rName}${rPhone ? ` • ${rPhone}` : ""}</span>` : ""}</td>
       <td>${r.service}</td>
       <td><strong>${fmtNum(r.price)} د.ج</strong></td>
       <td>
@@ -533,7 +553,8 @@ function renderOwnerRepairs(filterText = "") {
         </div>
       </td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function toggleRepairStatus(idx) {
@@ -564,19 +585,37 @@ function openOwnerRepairModal() {
   const price = parseUnlimitedNum(prompt("أدخل سعر الصيانة بالدينار الجزائري (أي مبلغ):", "0"));
 
   const cleanReceipt = receipt.trim().replace(/^#/, "");
+  const cleanCustomerName = customerName.trim();
+  const cleanCustomerPhone = customerPhone.trim();
+  const cleanDevice = device.trim();
+  const cleanService = service.trim();
+
   const newItem = {
     receipt: cleanReceipt,
-    customerName: customerName.trim(),
-    customerPhone: customerPhone.trim(),
-    device: device.trim(),
-    service: service.trim(),
+    customerName: cleanCustomerName,
+    customerPhone: cleanCustomerPhone,
+    customer_name: cleanCustomerName,
+    customer_phone: cleanCustomerPhone,
+    device: cleanDevice,
+    service: cleanService,
     price,
     status: "قيد العمل"
   };
+
+  const dbPayload = {
+    receipt: cleanReceipt,
+    customer_name: cleanCustomerName,
+    customer_phone: cleanCustomerPhone,
+    device: cleanDevice,
+    service: cleanService,
+    price,
+    status: "قيد العمل"
+  };
+
   ownerRepairsData.unshift(newItem);
   ownerStats.activePhones = parseUnlimitedNum(ownerStats.activePhones) + 1;
   persistOwnerRecords();
-  sbOwnerInsert("repairs", newItem);
+  sbOwnerInsert("repairs", dbPayload);
   renderOwnerStats();
   renderOwnerRepairs(document.getElementById("ownerSearchInput")?.value || "");
   openRepairQrPrintModal(newItem);

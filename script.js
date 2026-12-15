@@ -293,6 +293,7 @@ function getAllStoreProducts() {
     if (seen.has(key)) continue;
     seen.add(key);
     uniqueExtra.push({
+      ...item,
       id: item.id ?? Date.now() + Math.floor(Math.random() * 1000),
       rank: item.rank || "جديد",
       name: item.name,
@@ -406,6 +407,17 @@ function getAllStoreProducts() {
     }
     .lawzi-direct-confirm-btn:hover {
       filter: brightness(1.07);
+    }
+    #productDetailsModal .modal-box {
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    @media (max-width: 768px) {
+      #productDetailsModal .modal-box {
+        width: calc(100% - 24px);
+        max-height: 85vh;
+        padding: 14px;
+      }
     }
   `;
   document.head.appendChild(st);
@@ -671,9 +683,9 @@ function renderSingleCarousel(groupNum, list, activeIndex) {
              onclick="setCarouselIndex(${groupNum}, ${idx})">
           <div class="cf-rank">${p.rank || "جديد"}</div>
           ${timerLabel ? `<div class="cf-timer-badge">${timerLabel}</div>` : ""}
-          <div class="cf-img-wrap">${p.img}</div>
+          <div class="cf-img-wrap" style="${isCenter ? "cursor:pointer;" : ""}" onclick="${isCenter ? `event.stopPropagation(); openProductDetails('${p.id}')` : ""}">${p.img}</div>
           <div class="cf-cat">${p.category}</div>
-          <div class="cf-title">${p.name}</div>
+          <div class="cf-title" style="${isCenter ? "cursor:pointer;" : ""}" onclick="${isCenter ? `event.stopPropagation(); openProductDetails('${p.id}')` : ""}">${p.name}</div>
           <div class="cf-price">${fmtStorePrice(p.price)}</div>
           <div class="cf-card-actions" onclick="event.stopPropagation()">
             <div class="cf-qty-stepper">
@@ -898,6 +910,57 @@ function openPartModal() {
 
 function closePartModal() {
   const modal = document.getElementById("partModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function openProductDetails(productId) {
+  const p = getAllStoreProducts().find(item => String(item.id) === String(productId));
+  if (!p) return;
+
+  const modal = document.getElementById("productDetailsModal");
+  if (!modal) return;
+
+  const titleEl = document.getElementById("detailsTitle");
+  const catEl = document.getElementById("detailsCategory");
+  const priceEl = document.getElementById("detailsPrice");
+  const qtyEl = document.getElementById("detailsQty");
+  const descEl = document.getElementById("detailsDesc");
+  const imgBox = document.getElementById("detailsImgBox");
+
+  if (titleEl) titleEl.textContent = p.name || "تفاصيل المنتج";
+  if (catEl) catEl.textContent = p.category ? `التصنيف: ${p.category}` : "";
+  if (priceEl) priceEl.textContent = fmtStorePrice(p.price);
+
+  const qtyVal = getProductStockQuantity(p);
+  if (qtyEl) {
+    qtyEl.textContent = qtyVal !== null ? `الكمية المتوفرة: ${qtyVal}` : "";
+  }
+
+  const descText = p.desc || p.description || p.specs || p.details || "لا توجد مواصفات إضافية مسجلة لهذا المنتج.";
+  if (descEl) descEl.textContent = descText;
+
+  if (imgBox) {
+    const isMobile = window.innerWidth <= 768;
+    const maxImgH = isMobile ? "175px" : "220px";
+    imgBox.innerHTML = p.img || "";
+    const innerImg = imgBox.querySelector("img");
+    if (innerImg) {
+      innerImg.style.maxWidth = "100%";
+      innerImg.style.maxHeight = maxImgH;
+      innerImg.style.width = "auto";
+      innerImg.style.height = "auto";
+      innerImg.style.objectFit = "contain";
+      innerImg.style.borderRadius = "10px";
+      innerImg.style.display = "block";
+      innerImg.style.margin = "0 auto";
+    }
+  }
+
+  modal.classList.add("open");
+}
+
+function closeProductDetails() {
+  const modal = document.getElementById("productDetailsModal");
   if (modal) modal.classList.remove("open");
 }
 

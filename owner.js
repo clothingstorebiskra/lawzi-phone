@@ -653,6 +653,42 @@ function openOwnerPosQuick() {
 
 let selectedOwnerProductImg = "";
 
+function compressImageFile(file, maxWidth = 700, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذر قراءة ملف الصورة"));
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("تعذر تحميل الصورة"));
+      img.onload = () => {
+        let targetW = img.width;
+        let targetH = img.height;
+
+        if (targetW > maxWidth) {
+          targetH = Math.round((targetH * maxWidth) / targetW);
+          targetW = maxWidth;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(ev.target?.result || ""));
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(compressedDataUrl);
+      };
+      img.src = String(ev.target?.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function toggleCustomTimerInput() {
   const sel = document.getElementById("ownerProdTimer");
   const customInp = document.getElementById("ownerProdCustomHours");
@@ -697,22 +733,22 @@ function setupOwnerProductImageField() {
   const previewImg = document.getElementById("ownerProdImgPreview");
   const clearBtn = document.getElementById("ownerClearProdImgBtn");
 
-  fileInput.addEventListener("change", () => {
+  fileInput.addEventListener("change", async () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) {
       selectedOwnerProductImg = "";
       previewWrap.style.display = "none";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = ev => {
-      selectedOwnerProductImg = String(ev.target?.result || "");
+    try {
+      selectedOwnerProductImg = await compressImageFile(file, 700, 0.72);
       if (selectedOwnerProductImg) {
         previewImg.src = selectedOwnerProductImg;
         previewWrap.style.display = "flex";
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (e) {
+      showOwnerToast("⚠️ تعذر ضغط الصورة، جرّب صورة أخرى");
+    }
   });
 
   clearBtn.addEventListener("click", () => {

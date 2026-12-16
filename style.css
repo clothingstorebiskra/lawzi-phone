@@ -44,7 +44,7 @@ body.dark-theme {
   --btn-contrast-text: #ffffff;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -474,7 +474,7 @@ body {
 
 .showcase-block {
   margin-bottom: 34px;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
 }
 
@@ -485,6 +485,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  overflow: visible;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -512,10 +515,19 @@ body {
   padding: 12px 12px 13px;
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
   transform-origin: center center;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, box-shadow 0.35s ease;
   pointer-events: auto;
   text-align: center;
+}
+
+.cf-card.is-active {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 18px 38px rgba(2, 132, 199, 0.24), var(--shadow-card);
 }
 
 @media (min-width: 640px) {
@@ -1565,5 +1577,3 @@ body {
     font-size: 0.76rem;
   }
 }
-
- 

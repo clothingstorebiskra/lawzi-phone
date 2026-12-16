@@ -632,12 +632,40 @@ function getFilteredProducts() {
   });
 }
 
+function bindCarouselSwipe(stage, groupNum) {
+  if (!stage || stage.dataset.swipeBound === "1") return;
+  stage.dataset.swipeBound = "1";
+  let startX = 0;
+  let isDown = false;
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    isDown = true;
+    startX = e.clientX;
+  });
+
+  stage.addEventListener("pointerup", (e) => {
+    if (!isDown) return;
+    isDown = false;
+    const diff = e.clientX - startX;
+    if (Math.abs(diff) > 36) {
+      stepCarousel(groupNum, diff < 0 ? 1 : -1);
+    }
+  });
+
+  stage.addEventListener("pointercancel", () => {
+    isDown = false;
+  });
+}
+
 function renderSingleCarousel(groupNum, list, activeIndex) {
   const stage = document.getElementById(`stageGroup${groupNum}`);
   const dotsRow = document.getElementById(`dotsGroup${groupNum}`);
   const captionTitle = document.getElementById(`captionTitleGroup${groupNum}`);
   const captionCounter = document.getElementById(`captionCounterGroup${groupNum}`);
   if (!stage) return;
+
+  bindCarouselSwipe(stage, groupNum);
 
   if (!list.length) {
     stage.innerHTML = `<div style="text-align:center; padding:34px 16px; color:var(--text-muted); width:100%;">لا توجد منتجات مطابقة حالياً.</div>`;
@@ -652,7 +680,7 @@ function renderSingleCarousel(groupNum, list, activeIndex) {
   else activeIdxGroup2 = safeIdx;
 
   const isMobile = window.innerWidth <= 768;
-  const stepX = isMobile ? 105 : 175;
+  const stepX = isMobile ? 64 : 88;
 
   stage.innerHTML = list
     .map((p, idx) => {
@@ -661,25 +689,31 @@ function renderSingleCarousel(groupNum, list, activeIndex) {
       if (absOffset > 2) return "";
 
       const translateX = offset * stepX;
+      const translateZ = offset === 0 ? 0 : absOffset === 1 ? -72 : -145;
+      const rotateY = offset === 0 ? 0 : offset > 0 ? -9 * absOffset : 9 * absOffset;
       const scale =
         offset === 0
           ? 1
-          : offset === 1 || offset === -1
+          : absOffset === 1
           ? isMobile
-            ? 0.76
-            : 0.84
+            ? 0.78
+            : 0.82
           : isMobile
-          ? 0.6
-          : 0.7;
-      const opacity = offset === 0 ? 1 : offset === 1 || offset === -1 ? 0.68 : 0.25;
-      const zIndex = 20 - absOffset * 5;
+          ? 0.62
+          : 0.68;
+      const opacity = offset === 0 ? 1 : absOffset === 1 ? 0.64 : 0.28;
+      const zIndex = 30 - absOffset * 8;
       const isCenter = offset === 0;
       const qtyDraft = getCardDraftQty(p.id);
       const timerLabel = getRemainingTimerText(p);
 
       return `
-        <div class="cf-card ${isCenter ? "is-active" : ""}"
-             style="transform: translateX(${translateX}%) scale(${scale}); opacity:${opacity}; z-index:${zIndex};"
+        <div role="group"
+             aria-roledescription="slide"
+             aria-label="${idx + 1} من ${list.length}: ${p.name}"
+             aria-hidden="${isCenter ? "false" : "true"}"
+             class="cf-card ${isCenter ? "is-active" : ""}"
+             style="transform: translate3d(${translateX}%, 0px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale}); opacity:${opacity}; z-index:${zIndex};"
              onclick="setCarouselIndex(${groupNum}, ${idx})">
           <div class="cf-rank">${p.rank || "جديد"}</div>
           ${timerLabel ? `<div class="cf-timer-badge">${timerLabel}</div>` : ""}
@@ -1033,7 +1067,6 @@ async function processOrderedProductsStock(orderedItems) {
     const targetId = ordered?.id;
     const targetName = String(ordered?.name || "").trim();
 
-    // تحديث / تصفير وحذف المنتج من المنتجات المحلية إذا كانت له كمية محددة
     localExtra = localExtra.filter(prod => {
       const matches =
         (targetId !== undefined && targetId !== null && String(prod?.id) === String(targetId)) ||
@@ -1043,13 +1076,12 @@ async function processOrderedProductsStock(orderedItems) {
 
       const nextQty = getProductStockQuantity(prod) - orderedQty;
       if (nextQty <= 0) {
-        return false; // حذف المنتج تلقائياً عند انتهاء الكمية
+        return false;
       }
       prod.quantity = nextQty;
       return true;
     });
 
-    // تحديث / تصفير وحذف المنتج من Supabase إذا كانت له كمية محددة
     const cloudMatch = (Array.isArray(cloudProducts) ? cloudProducts : []).find(
       p =>
         (targetId !== undefined && targetId !== null && String(p?.id) === String(targetId)) ||
@@ -1224,7 +1256,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }, 15000);
 });
 
-const STORE_APP_VERSION = "1.0.2";
+const STORE_APP_VERSION = "1.0.4";
 const STORE_VERSION_CHECK_URL = "version.json";
 
 function showStoreUpdateBanner(remoteVersion, messageText) {
